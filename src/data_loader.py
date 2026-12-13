@@ -1,28 +1,16 @@
 import io, zipfile
 import requests
 from .config import raw, clean, symbols, start, end, interval
-from binance.client import Client as bnb_client
 from datetime import datetime
 import pandas as pd
 import numpy as np
 
-client = bnb_client()
+
 
 base = "https://data.binance.vision/data/spot/monthly/klines"
 columns = ["open_time", "open", "high", "low", "close", "volume", "close_time",
         "quote_volume", "trades", "taker_buy_base", "taker_buy_quote", "ignore"]
 
-
-def format_binance(data):
-    columns = ['open_time', 'open', 'high', 'low', 'close', 'volume', 'close_time', 'quote_volume',
-               'num_trades', 'taker_base_volume', 'taker_quote_volume', 'ignore']
-
-    data = pd.DataFrame(data, columns=columns)
-
-    # Convert from POSIX timestamp (number of millisecond since jan 1, 1970)
-    data['open_time'] = data['open_time'].map(lambda x: datetime.fromtimestamp(x / 1000))
-    data['close_time'] = data['close_time'].map(lambda x: datetime.fromtimestamp(x / 1000))
-    return data
 
 def months(start, end):
     y, m = start

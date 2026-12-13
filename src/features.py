@@ -1,6 +1,7 @@
+import json
 import numpy as np
 import pandas as pd
-from .config import clean
+from .config import clean, root
 
 horizon = 1        # label horizon in hours: I've chosen 1 hour
 
@@ -19,12 +20,33 @@ def to_hourly(symbol, df=None):
 def add_features(h):
     f = pd.DataFrame(index=h.index)
     lc = np.log(h["close"])
-    for k in (1, 4, 24, 72):                      # TODO: your lookbacks
+    for k in (1, 4, 24, 72):
         f[f"ret_{k}h"] = lc.diff(k)
     f["rv_ratio"] = h["rv"].rolling(24).mean() / h["rv"].rolling(168).mean()
     f["vol_ratio"] = h["volume"] / h["volume"].rolling(24).mean()
     f["ma_dist"] = h["close"] / h["close"].rolling(24).mean() - 1
     f["drawdown"] = h["close"] / h["close"].rolling(72).max() - 1
-    # label: enter at the NEXT bar's open, exit `horizon` bars later
+    # labels: enter at the NEXT bar's open, exit k bars later
     f["fwd"] = np.log(h["open"].shift(-1 - horizon) / h["open"].shift(-1))
+    for k in (4, 24):
+        f[f"fwd_{k}"] = np.log(h["open"].shift(-1 - k) / h["open"].shift(-1))
     return f
+
+def build_panel(save=True):
+    universe = json.load(open(root / "outputs" / "universe.json"))["symbols"]
+    frames = []
+    for s in universe:
+        f = add_features(to_hourly(s))
+        f["symbol"] = s
+        frames.append(f)
+    panel = pd.concat(frames).reset_index().rename(columns={"open_time": "time"})
+    panel = panel.set_index(["time", "symbol"]).sort_index()
+    # market-neutral labels: each coin's forward return minus the cross-sectional mean that hour
+    for c in [c for c in panel.columns if c.startswith("fwd")]:
+        panel["y" + c[3:]] = panel[c] - panel.groupby(level="time")[c].transform("mean")
+    panel = panel.dropna()
+    if save:
+        out = root / "data" / "features"
+        out.mkdir(parents=True, exist_ok=True)
+        panel.to_parquet(out / "features_1h.parquet")
+    return panel

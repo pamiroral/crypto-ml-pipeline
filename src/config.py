@@ -1,5 +1,6 @@
 from pathlib import Path
 import requests
+import pandas as pd
 
 root = Path(__file__).resolve().parents[1]
 raw = root / 'data' / 'raw'
@@ -83,3 +84,8 @@ start = (2025, 12)
 end = (2026, 11)
 interval = '1m'
 
+
+# split plan, as written in LOG.md before any model was fit
+t1 = pd.Timestamp("2026-06-01", tz="UTC")   
+t2 = pd.Timestamp("2026-09-01", tz="UTC")
+gap = pd.Timedelta(hours=24)
