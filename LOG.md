@@ -54,3 +54,30 @@ Exclusions: ('HYPEUSDT', 'excluded: incomplete history')
 ('BARUSDT', 'excluded: zero-vol 35.0%, gaps 0')
 ('ONDOUSDT', 'added (zero-vol 0.9%)')
 
+13th Dec:
+Label horizon: 1 hour
+Entry timing: assume you trade at the next bar's open after the signal, not the signal bar's close.
+Target: the coin's forward return minus the average across the 30 coins at that time (or its rank).
+Fee assumption: 20bps due to commisions of around 7bps, and an unknown total slippage dependent on tradere's volume, so around 20bps for total all-in execution costs.
+Splits: Months 1 to 6 train, 7 to 9 validation, 10 to 12 final test, with a gap of at least the label horizon between them. Don't touch the test period until the model is finished.
+## 2026-12-13 | Leakage testing (features)
+
+TEST: Full-chain future-perturbation test on ETHUSDT. All minute bars from t = 2026-04-05 01:00 UTC
+onward were scaled by 1.5, then to_hourly() and add_features() were rebuilt from the altered data.
+  - Positive control (assertion): hourly closes after t changed, closes up to t did not -> PASS
+  - Features up to t unchanged -> PASS (True) [rows compared: 3,001]
+  - Label (fwd) up to t unchanged -> False, as expected (label looks forward)
+
+BUG FOUND AND FIXED: The first version of this test passed vacuously. to_hourly(symbol, df=None)
+contained a leftover line that re-read the parquet file, so the df argument was ignored and both
+runs used identical unaltered data. Caught when the label check returned True (it should be False)
+and a positive-control assertion fired ("perturbation did not reach to_hourly"). Deleted the
+extra read_parquet line, restarted the kernel, re-ran. Earlier "True" results on the minute-level
+test are void; earlier BTC hourly-level test [rerun with assertion: PASS/FAIL].
+
+DATA/PANEL: features_1h.parquet = 257,730 rows (8,591 hours x 30 coins), 10 columns. The panel was built
+through the default path (reads from disk), so it was not affected by the bug and does not need rebuilding.
+
+NEXT: define train/validation/test splits and the embargo gap before fitting any model.
+AI: Assistant wrote the test scaffolding; I identified the extra read_parquet line in my own code
+and verified the fix by re-running with the positive control.
