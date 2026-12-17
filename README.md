@@ -48,7 +48,7 @@ Long/short portfolio (top 5 vs bottom 5, hourly rebalance): gross +0.45 bps/hour
 Rank IC fell from 0.044 (validation) to 0.030 (test), consistent with some selection optimism plus a different period.
 
 ### Exploratory follow-up: no-trade band (validation block only; test block untouched)
-A no-trade band keeps a position until its coin ranks more than `band` places beyond the entry cutoff, which reduces turnover. On a grid of k (coins per side) and band (36 cells, outputs/band_grid_validation.csv and the heatmaps in outputs/):
+A no-trade band keeps a position until its coin ranks more than `band` places beyond the entry cutoff, which reduces turnover. On a grid of k (coins per side) and band (36 cells, run at a 10 bps fee; outputs/band_grid_validation.csv and the heatmaps in outputs/)::
 - Turnover falls steadily with band (for example, k=5: 1.49 per hour at band 0, 0.65 at band 10).
 - Gross return is negative for very narrow books (k=1 to 3) and about +0.7 to +1.1 bps/hour for k=7 to 15, but the differences between cells are within noise (k=5, band 3 minus band 0: +0.16 bps/hour, 95% CI [-0.66, +0.99]; k=9, band 0: 1.06, CI [-0.65, +2.66]).
 - The best break-even fee on the grid is about 1.1 bps per unit traded, roughly 20 times below the assumed 20 bps all-in cost.
