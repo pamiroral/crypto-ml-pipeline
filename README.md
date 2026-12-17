@@ -6,7 +6,7 @@ Do simple 1-hour features rank 30 cryptocurrencies' next-hour relative returns, 
 ## Summary
 - A ridge model on cross-sectionally ranked features gives a statistically significant, stable out-of-sample ranking signal (test rank IC 0.030, 95% CI [0.020, 0.038], permutation p <= 0.001, positive in all three test months).
 - The model is not distinguishable from a simple 1-hour reversal rule (difference CI [-0.007, 0.012]); gradient boosting did no better (validation IC 0.031 vs 0.044 for ridge).
-- The signal is not tradable: gross edge is +0.45 bps/hour against 1.91 units of hourly turnover, so the break-even fee is 0.24 bps per unit traded, far below realistic costs.
+- The signal is not tradable: the long/short portfolio's gross edge is +0.45 bps/hour (95% CI [-1.61, +2.02], not distinguishable from zero) against 1.91 units of hourly turnover, so the break-even fee is 0.24 bps per unit traded, far below realistic costs.
 
 ## Data and cleaning
 - 30 Binance spot USDT pairs, 1-minute bars, Dec 2025 to Nov 2026 (about 15.8M rows), from Binance's public monthly files (data.binance.vision).
@@ -47,10 +47,18 @@ Long/short portfolio (top 5 vs bottom 5, hourly rebalance): gross +0.45 bps/hour
 
 Rank IC fell from 0.044 (validation) to 0.030 (test), consistent with some selection optimism plus a different period.
 
+### Exploratory follow-up: no-trade band (validation block only; test block untouched)
+A no-trade band keeps a position until its coin ranks more than `band` places beyond the entry cutoff, which reduces turnover. On a grid of k (coins per side) and band (36 cells, outputs/band_grid_validation.csv and the heatmaps in outputs/):
+- Turnover falls steadily with band (for example, k=5: 1.49 per hour at band 0, 0.65 at band 10).
+- Gross return is negative for very narrow books (k=1 to 3) and about +0.7 to +1.1 bps/hour for k=7 to 15, but the differences between cells are within noise (k=5, band 3 minus band 0: +0.16 bps/hour, 95% CI [-0.66, +0.99]; k=9, band 0: 1.06, CI [-0.65, +2.66]).
+- The best break-even fee on the grid is about 1.1 bps per unit traded, roughly 20 times below the assumed 20 bps all-in cost.
+These are exploratory: 67 variants in total, all on the validation block, and no cell was selected. The test result was computed once, with the specification frozen on December 13 (k=5, hourly hold). This grid was run afterward, on December 17, on the validation block only; it did not change the test specification, and the test block was not re-run with any other setting.
+
 ## Limitations
-- Universe chosen with full-year hindsight and today's liquidity ranking (survivorship and selection bias).
+- Survivorship and selection bias: the 30-coin universe was screened using liquidity measured over the full year, including the test period, and candidate coins were ranked by trading volume on the day of selection. This is look-ahead in universe selection (the feature and model pipeline has no look-ahead; see Validation). Excluding illiquid coins could either raise or lower the measured IC, so the direction of the bias is unknown. A robustness check using only training-period liquidity is future work.
 - One year of data; the test block is three months.
-- Fees are assumed (20 bps all-in is used as the realistic case); no funding costs; spot coins cannot be shorted, so a real implementation would need perpetual futures.
+- Fees are assumed (20 bps all-in is used as the realistic case); execution is modeled as a flat fee, with no slippage, market impact, or funding costs. Spot coins cannot be shorted, so a real implementation would need perpetual futures.
+- The ranking signal is statistically significant, but the portfolio's gross return is not distinguishable from zero because hourly returns are noisy and fat-tailed.
 
 ## Use of AI tools
 An AI assistant (Claude) helped with project structure, code scaffolding, the initial feature set, and review of my results. I chose the universe rules, split dates, model settings, and the frozen test specification, ran and checked every step, and recorded what the assistant generated and how I verified it in LOG.md. A bug in one of my own tests (see Validation) was found when the assistant reviewed my code, and I fixed and re-ran it.

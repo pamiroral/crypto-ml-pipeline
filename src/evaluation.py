@@ -64,3 +64,36 @@ def long_short_hold(df, score, ret_col, hold, k=5, fee_bps=10):
     gross = (w * r).sum(axis=1)
     turnover = w.diff().abs().sum(axis=1).fillna(w.abs().sum(axis=1))
     return gross, gross - turnover * fee_bps / 1e4, turnover
+
+def long_short_band(df, score, ret_col, k=5, band=3, fee_bps=10):
+    s = score.unstack("symbol"); r = df[ret_col].unstack("symbol")
+    rk = s.rank(axis=1, ascending=False)
+    n = s.shape[1]
+    w = pd.DataFrame(0.0, index=s.index, columns=s.columns)
+    prev = pd.Series(0.0, index=s.columns)
+
+    i = 0
+    for t in s.index:
+        cur = prev.copy()
+
+        #Buy the first k, sell the last k regardless of previous ranking
+        longs = (rk.loc[t] <= k)
+        shorts = (rk.loc[t] > n - k)
+        #If previously long, and still in long band, keep, if previously short, but still in short band, short
+        keep_l = (prev > 0) & (rk.loc[t] <= k + band)
+        keep_s = (prev < 0) & (rk.loc[t] > n - k - band)
+
+        cur[:] = 0.0
+        cur[longs | keep_l] = 1.0
+        cur[shorts | keep_s] = -1.0
+        # normalize each leg to sum to +1 / -1
+        if (cur > 0).any(): cur[cur > 0] = 1.0 / (cur > 0).sum()
+        if (cur < 0).any(): cur[cur < 0] = -1.0 / (cur < 0).sum()
+        w.loc[t] = cur; prev = cur
+    gross = (w * r).sum(axis=1)
+    turnover = w.diff().abs().sum(axis=1).fillna(w.abs().sum(axis=1))
+
+    #temporary to check normalization -- needs to give 1 and -1 respectively
+    #print(w.loc[t][w.loc[t] > 0].sum(), w.loc[t][w.loc[t] < 0].sum())
+
+    return gross, gross - turnover * fee_bps / 1e4, turnover
