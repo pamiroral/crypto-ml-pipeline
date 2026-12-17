@@ -6,7 +6,7 @@ Do simple 1-hour features rank 30 cryptocurrencies' next-hour relative returns, 
 ## Summary
 - A ridge model on cross-sectionally ranked features gives a statistically significant, stable out-of-sample ranking signal (test rank IC 0.030, 95% CI [0.020, 0.038], permutation p <= 0.001, positive in all three test months).
 - The model is not distinguishable from a simple 1-hour reversal rule (difference CI [-0.007, 0.012]); gradient boosting did no better (validation IC 0.031 vs 0.044 for ridge).
-- The signal is not tradable: the long/short portfolio's gross edge is +0.45 bps/hour (95% CI [-1.61, +2.02], not distinguishable from zero) against 1.91 units of hourly turnover, so the break-even fee is 0.24 bps per unit traded, far below realistic costs.
+- The signal is not tradable: the long/short portfolio's gross edge is +0.45 bps/hour (95% CI [-1.61, +2.02], not distinguishable from zero; computed after the test result was known, with no settings changed) against 1.91 units of hourly turnover, so the break-even fee is 0.24 bps per unit traded, far below realistic costs.
 
 ## Data and cleaning
 - 30 Binance spot USDT pairs, 1-minute bars, Dec 2025 to Nov 2026 (about 15.8M rows), from Binance's public monthly files (data.binance.vision).
@@ -24,7 +24,7 @@ Do simple 1-hour features rank 30 cryptocurrencies' next-hour relative returns, 
 - Ridge (alpha = 1e7, chosen on validation, then refit on train + validation for the one-time test evaluation); LightGBM and simple rules as comparisons. 17 model/setting variants were tried before the test (counted in LOG.md).
 
 ## Validation
-- Future-perturbation leakage test: all minute bars after a chosen time were scaled by 1.5 and the whole pipeline rebuilt; features before that time did not change. The test includes a positive control, which caught a bug where the first version passed vacuously because the function ignored its input.
+- Future-perturbation leakage test: all minute bars after a chosen time were scaled by 1.5 and the whole pipeline rebuilt; features before that time did not change. The first version of this test passed vacuously, because the hourly function ignored the altered data it was given. It was caught when the label check returned "unchanged" (it should change, since it looks forward) and a positive-control assertion failed; the assistant pointed to the leftover line that re-read the file, and I fixed it and re-ran the tests.
 - Uncertainty: 48-hour block bootstrap for IC intervals; permutation test (within-hour shuffles) for significance.
 
 ## Results (test block, 2026-09-01 to 2026-11-29)
@@ -61,7 +61,7 @@ These are exploratory: 67 variants in total, all on the validation block, and no
 - The ranking signal is statistically significant, but the portfolio's gross return is not distinguishable from zero because hourly returns are noisy and fat-tailed.
 
 ## Use of AI tools
-An AI assistant (Claude) helped with project structure, code scaffolding, the initial feature set, and review of my results. I chose the universe rules, split dates, model settings, and the frozen test specification, ran and checked every step, and recorded what the assistant generated and how I verified it in LOG.md. A bug in one of my own tests (see Validation) was found when the assistant reviewed my code, and I fixed and re-ran it.
+An AI assistant (Claude) helped with project structure, code scaffolding, the initial feature set, and review of my results. I chose the universe rules, split dates, model settings, and the frozen test specification, ran and checked every step, and recorded what the assistant generated and how I verified it in LOG.md. A bug in one of my own tests (see Validation) was exposed by a failed control check; the assistant identified the leftover line when I pasted the function, and I fixed and re-ran it.
 
 ## Reproduce
 1. Create an environment:
