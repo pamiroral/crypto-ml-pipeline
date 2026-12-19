@@ -7,7 +7,10 @@ horizon = 1        # label horizon in hours: I've chosen 1 hour
 
 def to_hourly(symbol, df=None):
     if df is None:
-        df = pd.read_parquet(clean / f"{symbol}.parquet")
+        p = clean / f"{symbol}.parquet"
+        if not p.exists():  # coins moved aside by the first-pass screen
+            p = clean / "excluded" / f"{symbol}.parquet"
+        df = pd.read_parquet(p)
     d = df.set_index("open_time").sort_index()   # sort the data acc to open times to put in time order
     r = np.log(d["close"]).diff()                # log returns, note the value at 0 is NaN, since there is no prior value to compare by
     h = d.resample("1h", label="left", closed="left").agg(
@@ -32,8 +35,8 @@ def add_features(h):
         f[f"fwd_{k}"] = np.log(h["open"].shift(-1 - k) / h["open"].shift(-1))
     return f
 
-def build_panel(save=True):
-    universe = json.load(open(root / "outputs" / "universe.json"))["symbols"]
+def build_panel(save=True, universe_file="universe.json", out_name="features_1h.parquet"):
+    universe = json.load(open(root / "outputs" / universe_file))["symbols"]
     frames = []
     for s in universe:
         f = add_features(to_hourly(s))
@@ -48,5 +51,5 @@ def build_panel(save=True):
     if save:
         out = root / "data" / "features"
         out.mkdir(parents=True, exist_ok=True)
-        panel.to_parquet(out / "features_1h.parquet")
+        panel.to_parquet(out / out_name)
     return panel

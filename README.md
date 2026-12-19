@@ -47,6 +47,8 @@ Long/short portfolio (top 5 vs bottom 5, hourly rebalance): gross +0.45 bps/hour
 
 Rank IC fell from 0.044 (validation) to 0.030 (test), consistent with some selection optimism plus a different period.
 
+Training-only universe check: rank IC 0.0277, permutation p = 0.001; portfolio gross +0.19 bps/hour (95% CI [−1.97, +1.71]).
+
 ### Exploratory follow-up: no-trade band (validation block only; test block untouched)
 A no-trade band keeps a position until its coin ranks more than `band` places beyond the entry cutoff, which reduces turnover. On a grid of k (coins per side) and band (36 cells, run at a 10 bps fee; outputs/band_grid_validation.csv and the heatmaps in outputs/)::
 - Turnover falls steadily with band (for example, k=5: 1.49 per hour at band 0, 0.65 at band 10).
@@ -55,7 +57,7 @@ A no-trade band keeps a position until its coin ranks more than `band` places be
 These are exploratory: 67 variants in total, all on the validation block, and no cell was selected. The test result was computed once, with the specification frozen on December 13 (k=5, hourly hold). This grid was run afterward, on December 17, on the validation block only; it did not change the test specification, and the test block was not re-run with any other setting.
 
 ## Limitations
-- Survivorship and selection bias: the 30-coin universe was screened using liquidity measured over the full year, including the test period, and candidate coins were ranked by trading volume on the day of selection. This is look-ahead in universe selection (the feature and model pipeline has no look-ahead; see Validation). Excluding illiquid coins could either raise or lower the measured IC, so the direction of the bias is unknown. A robustness check using only training-period liquidity is future work.
+- Survivorship and selection bias: the 30-coin universe was originally screened using full-year liquidity and same-day volume rankings (look-ahead in universe selection). As a robustness check, the universe was re-selected using training-period data only, from the 60 coins I had downloaded: 29 of 30 coins were unchanged, and the test rank IC was 0.0277 versus 0.0298 (paired difference -0.002, 95% CI [-0.0055, +0.0012]). This is not a new out-of-sample test, since the test block had already been seen, and delisted coins are absent from the data, so survivorship bias remains.
 - One year of data; the test block is three months.
 - Fees are assumed (20 bps all-in is used as the realistic case); execution is modeled as a flat fee, with no slippage, market impact, or funding costs. Spot coins cannot be shorted, so a real implementation would need perpetual futures.
 - The ranking signal is statistically significant, but the portfolio's gross return is not distinguishable from zero because hourly returns are noisy and fat-tailed.
@@ -87,4 +89,4 @@ An AI assistant (Claude) helped with project structure, code scaffolding, the in
    - notebooks/04_final_test.ipynb: the one-time test evaluation
 
 ## Layout
-src/ (config, data loading and cleaning, features, evaluation), notebooks/, outputs/ (reports, figures, universe.json), LOG.md (decisions, findings, AI use).
+src/ (config, data loading and cleaning, features, evaluation), notebooks/, outputs/ (reports, figures, universe.json, universe_pit.json), LOG.md (decisions, findings, AI use).

@@ -63,3 +63,16 @@ Ridge alpha=1e7 on ranked features, label y (1h, market-neutral), fit on train+v
 - No cell was selected. The frozen test specification (k=5, hourly hold) is unchanged. Variant count: 17 at freeze + 14 band values + 36 grid cells = 67, all exploratory, on validation only (the k=5 cells overlap).
 - POST-HOC ADDITION (test block, no settings changed): portfolio gross +0.45 bps/hr, 95% block-bootstrap CI [-1.61, 2.02], i.e. not distinguishable from zero. The rank IC remains the significant result (0.030, permutation p <= 0.001).
 - AI use: the assistant wrote the band function and the grid and heatmap code; I checked the band function (band 0 reproduces the earlier hourly portfolio: gross 0.46, turnover 1.49) and the monotonic fall in turnover with band.
+
+## 2026-12-19: Robustness check: training-only universe (written after the universe list was generated and before the comparison against the test block was run)
+RULE: Using only data before 2026-05-31 00:00 (end of training block): exclude stablecoins and wrapped tokens by name; require at least 98% of expected minutes present from the start of the training block; require zero-volume share <= 5% over the training period; rank by average daily dollar volume (close x volume) over the training period; take the top 30.
+POOL: coins I already have 1-minute data for (the final 30 plus those in data/clean/excluded). 
+LIMITATION: coins that traded earlier but have no data file (for example, delisted ones) are absent, so survivorship bias remains.
+SPEC (unchanged): ridge alpha=1e7 on ranked features, label y (1h), fit on train+validation, k=5, hourly hold, evaluated on the same test block.
+STATUS: the test block was already seen with the original universe, so this is a robustness check on the universe choice, not a new out-of-sample test. The original result stays the headline; this is reported next to it, whatever it shows.\
+RESULTS (run 2026-12-19): training-only universe vs original, same frozen spec (ridge alpha=1e7, k=5, hourly hold), same test block.
+- Universe overlap: 29 of 30 coins. GIGGLE added (training-period zero-volume 1.8%; the full-year screen had excluded it), TIA removed (passed the filters; dollar volume $5.2M ranked just below the 30th coin, INJ, at $6.05M).
+- Rank IC: original 0.0298 [0.0197, 0.0383]; training-only 0.0277 [0.0176, 0.0358]. Paired difference -0.002, 95% CI [-0.0055, +0.0012] (includes zero). Permutation test on the new universe: p = 0.001 (the minimum with 1,000 shuffles).
+- Portfolio (gross, 1h hold, k=5): original +0.45 bps/hr, CI [-1.61, 2.02]; training-only +0.19 bps/hr, CI [-1.97, 1.71]; turnover 1.94; break-even fee 0.10 bps. Both indistinguishable from zero.
+- Interpretation: the full-year universe selection did not drive the ranking result. This is a robustness check, not a new out-of-sample test, since the test block was already seen. Remaining limitation: the pool is the 60 coins already downloaded, so survivorship bias (no delisted coins) is not addressed.
+- Variant count: one additional run, spec unchanged; original result remains the headline.
