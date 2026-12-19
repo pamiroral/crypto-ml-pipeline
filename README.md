@@ -20,7 +20,7 @@ Do simple 1-hour features rank 30 cryptocurrencies' next-hour relative returns, 
   - Train: 2025-12-08 00:00 to 2026-05-30 23:00
   - Validation: 2026-06-01 00:00 to 2026-08-30 23:00
   - Test: 2026-09-01 00:00 to 2026-11-29 23:00
-  - The test block was evaluated once, after the specification was frozen in LOG.md.
+  - The frozen specification was evaluated on the test block once. Afterward, two post-hoc additions reused the same test block without changing the specification: a bootstrap interval on the portfolio's gross return, and a robustness re-run with a training-only universe (see Limitations).
 - Ridge (alpha = 1e7, chosen on validation, then refit on train + validation for the one-time test evaluation); LightGBM and simple rules as comparisons. 17 model/setting variants were tried before the test (counted in LOG.md).
 
 ## Validation
@@ -54,7 +54,7 @@ A no-trade band keeps a position until its coin ranks more than `band` places be
 - Turnover falls steadily with band (for example, k=5: 1.49 per hour at band 0, 0.65 at band 10).
 - Gross return is negative for very narrow books (k=1 to 3) and about +0.7 to +1.1 bps/hour for k=7 to 15, but the differences between cells are within noise (k=5, band 3 minus band 0: +0.16 bps/hour, 95% CI [-0.66, +0.99]; k=9, band 0: 1.06, CI [-0.65, +2.66]).
 - The best break-even fee on the grid is about 1.1 bps per unit traded, roughly 20 times below the assumed 20 bps all-in cost.
-These are exploratory: 67 variants in total, all on the validation block, and no cell was selected. The test result was computed once, with the specification frozen on December 13 (k=5, hourly hold). This grid was run afterward, on December 17, on the validation block only; it did not change the test specification, and the test block was not re-run with any other setting.
+These are exploratory: 67 variants in total, all on the validation block, and no cell was selected. The test result was computed once, with the specification frozen on December 13 (k=5, hourly hold). This grid was run afterward, on December 17, on the validation block only; it did not change the specification. A later robustness run with a training-only universe reused the test block with the same specification (see Limitations).
 
 ## Limitations
 - Survivorship and selection bias: the 30-coin universe was originally screened using full-year liquidity and same-day volume rankings (look-ahead in universe selection). As a robustness check, the universe was re-selected using training-period data only, from the 60 coins I had downloaded: 29 of 30 coins were unchanged, and the test rank IC was 0.0277 versus 0.0298 (paired difference -0.002, 95% CI [-0.0055, +0.0012]). This is not a new out-of-sample test, since the test block had already been seen, and delisted coins are absent from the data, so survivorship bias remains.
